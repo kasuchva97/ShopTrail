@@ -1,0 +1,113 @@
+# ShopTrail
+
+A small offline-first Flutter app for field agents visiting shops. Log the shop,
+outcome, and an optional note; see today's visits and each visit's sync status.
+Every visit is saved to SQLite before the form reports success.
+
+## Run
+
+Prerequisites: Flutter **3.41.9** / Dart **3.11.5** (the tested versions), the
+Android SDK and a running Android emulator or USB-connected Android phone.
+For iOS, use macOS with Xcode and a simulator. No store account or server is needed.
+
+From the repository directory:
+
+```sh
+flutter run
+```
+
+Flutter resolves dependencies automatically. Select the Android/iOS device if
+prompted. With multiple devices, use `flutter devices` and `flutter run -d <id>`.
+The app targets Android and iOS; a browser is not a supported run target.
+
+## Try the offline flow
+
+1. Open the sliders icon at the top right and choose **Simulate offline**.
+2. Tap **Log a visit**, enter a shop, select an outcome, and save.
+3. The visit appears as **Pending sync** immediately.
+4. To check persistence, enable actual airplane mode, close/force-stop the app,
+   and reopen it. The visit is still there. Demo settings alone reset on restart.
+5. Disable airplane mode and choose **Normal** in demo controls. Pending visits
+   sync automatically when due; **Retry now** bypasses the retry wait.
+6. Choose **Simulate server failure**, save another visit, and watch the failure
+   count and retry deadline. Return to **Normal** to let the upload succeed.
+
+Pull down on the list to retry manually. A pending count across **all days** is
+shown, even though the journal displays only today's visits.
+
+## Where does the data go?
+
+```text
+Visit form → SQLite visit / durable pending row → Sync worker → Local stub receipt
+                                                        ↓ acknowledgment
+                                                 Mark visit synced
+```
+
+The fake endpoint is `LocalStubEndpoint`. It stores receipts in a separate table
+on the same phone. **Nothing is uploaded to a cloud service.** “Synced” means the
+stub acknowledged that visit. The UI labels this as a local demo endpoint.
+
+The sync worker runs while the app is in the foreground, checks again on startup
+and resume, and retries failures with persisted exponential backoff (5 seconds
+up to 5 minutes). Real connectivity changes trigger attempts; having Wi-Fi alone
+is not proof that a real server is reachable. Requests time out after 10 seconds.
+
+Each visit has a stable UUID. The stub deduplicates by that ID, so retrying after
+a lost acknowledgment cannot create duplicate receipts. An upload is marked
+synced only when the returned ID matches the saved visit.
+
+## Check the work
+
+```sh
+flutter analyze
+flutter test --reporter expanded
+flutter build apk --debug
+```
+
+The 12 automated tests cover SQLite persistence after reopening, persisted
+retry deadlines, offline/reconnect behavior, increasing backoff, manual retry,
+concurrent sync calls, older pending visits, mismatched acknowledgments,
+timeouts, duplicate-safe receipts, form validation, and local-save failure.
+
+GitHub Actions runs formatting, analysis, tests, and an Android debug build on
+both branches and on pull requests into `main`. It uploads the debug APK as a
+workflow artifact. The debug APK is for evaluation, not store distribution.
+
+## Code map
+
+| Location | Responsibility |
+| --- | --- |
+| `lib/data/` | Visit model, SQLite schema, daily queries, durable queue |
+| `lib/sync/` | Endpoint boundary, local stub, retry and acknowledgment logic |
+| `lib/app_controller.dart` | App lifecycle, connectivity, sync triggers |
+| `lib/screens/` | Today's visits and visit form |
+| `test/` | Storage/sync tests and form widget tests |
+| `docs/DECISIONS.md` | Design decisions, limitations, and next steps |
+
+## Branch workflow
+
+- `main`: the working, tested baseline.
+- `surya_kanteti`: the starting point for experiments and new features.
+
+Start future changes on `surya_kanteti`. Run the checks above, open a pull request
+into `main`, review it, and merge after checks succeed. The two branches start
+from the same working implementation.
+
+```sh
+git switch surya_kanteti
+# Make a change, then run the checks above.
+git add <changed-files>
+git commit -m "Describe the feature"
+git push origin surya_kanteti
+gh pr create --base main --head surya_kanteti
+```
+
+## What I would change next
+
+**Replace the stub with a real authenticated, idempotent backend.** Then add
+OS-managed background syncing and randomized retry jitter. The current app
+resumes pending work when reopened; it does not promise uploads while closed.
+
+Photos and a screen recording are intentionally omitted from the core scope.
+Local data survives app restarts, but not uninstalling, clearing app data, or
+losing the phone. iOS requires separate validation on macOS.
