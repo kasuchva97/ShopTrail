@@ -80,6 +80,9 @@ Validated locally: static analysis passed, all 13 tests passed, and the Android
 debug APK built and installed on an API 36 emulator. An offline visit retained
 its shop, outcome, note, and pending state after force-stop and an APK update
 without clearing application data.
+After simulated server failures and a later restart, the same visit synced
+successfully with zero pending uploads and exactly one stub receipt. The queue
+also recovered the visit after the device's calendar date changed.
 
 ## Code map
 
