@@ -4,6 +4,8 @@ A small offline-first Flutter app for field agents visiting shops. Log the shop,
 outcome, and an optional note; see today's visits and each visit's sync status.
 Every visit is saved to SQLite before the form reports success.
 
+<img src="docs/screenshots/offline.png" alt="ShopTrail with a saved visit pending sync in airplane mode" width="300">
+
 ## Run
 
 Prerequisites: Flutter **3.41.9** / Dart **3.11.5** (the tested versions), the
@@ -64,14 +66,20 @@ flutter test --reporter expanded
 flutter build apk --debug
 ```
 
-The 12 automated tests cover SQLite persistence after reopening, persisted
+The 13 automated tests cover SQLite persistence after reopening, persisted
 retry deadlines, offline/reconnect behavior, increasing backoff, manual retry,
 concurrent sync calls, older pending visits, mismatched acknowledgments,
-timeouts, duplicate-safe receipts, form validation, and local-save failure.
+timeouts, duplicate-safe receipts, form validation, local-save failure, and
+loading saved visits without waiting for a stalled connectivity probe.
 
 GitHub Actions runs formatting, analysis, tests, and an Android debug build on
 both branches and on pull requests into `main`. It uploads the debug APK as a
 workflow artifact. The debug APK is for evaluation, not store distribution.
+
+Validated locally: static analysis passed, all 13 tests passed, and the Android
+debug APK built and installed on an API 36 emulator. An offline visit retained
+its shop, outcome, note, and pending state after force-stop and an APK update
+without clearing application data.
 
 ## Code map
 

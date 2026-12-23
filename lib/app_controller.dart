@@ -12,7 +12,9 @@ import 'sync/visit_endpoint.dart';
 enum DemoMode { normal, offline, serverError }
 
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
-  AppController(this.store) : endpoint = LocalStubEndpoint(store.db) {
+  AppController(this.store, {Connectivity? connectivity})
+    : _connectivity = connectivity ?? Connectivity(),
+      endpoint = LocalStubEndpoint(store.db) {
     engine = SyncEngine(
       store: store,
       endpoint: endpoint,
@@ -23,7 +25,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   final VisitStore store;
   final LocalStubEndpoint endpoint;
   late final SyncEngine engine;
-  final Connectivity _connectivity = Connectivity();
+  final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _connection;
   Timer? _timer;
   bool _deviceOnline = false;
@@ -44,7 +46,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       _updateConnection,
       onError: (Object _) => _updateConnection([ConnectivityResult.none]),
     );
-    await _checkConnection();
+    // Loading saved visits must never wait for the platform's network probe.
+    unawaited(_checkConnection());
     _timer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (_foreground) unawaited(sync());
     });
@@ -52,7 +55,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _checkConnection() async {
     try {
-      _updateConnection(await _connectivity.checkConnectivity());
+      _updateConnection(
+        await _connectivity.checkConnectivity().timeout(
+          const Duration(seconds: 3),
+        ),
+      );
     } catch (_) {
       _updateConnection([ConnectivityResult.none]);
     }
