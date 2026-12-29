@@ -8,6 +8,23 @@ Every visit is saved to SQLite before the form reports success.
 
 ## Run
 
+### Try the Android build or watch the demo
+
+- [Download the Android evaluation APK](https://github.com/kasuchva97/ShopTrail/releases/download/v0.1.0/shoptrail-v0.1.0-debug.apk)
+- [Watch/download the screen recording (MP4, 2:32)](https://github.com/kasuchva97/ShopTrail/releases/download/v0.1.0/shoptrail-demo.mp4)
+- [Release details and assets](https://github.com/kasuchva97/ShopTrail/releases/tag/v0.1.0)
+
+The recording shows a visit saved offline, the app closed and reopened with the
+visit and note retained, and a switch to Normal followed by successful sync.
+At about **1:18** the visit is pending; at **1:48** it remains available after
+reopening; at **2:22** it is synced. The original recording is silent and unedited.
+
+The APK is a debug-signed evaluation build, not a store release. Android may ask
+you to allow installation from the app used to download it. Sync uses the local
+demo endpoint; no cloud account or server is required.
+
+### Run from source
+
 Prerequisites: Flutter **3.41.9** / Dart **3.11.5** (the tested versions), the
 Android SDK and a running Android emulator or USB-connected Android phone.
 For iOS, use macOS with Xcode and a simulator. No store account or server is needed.
@@ -119,6 +136,6 @@ gh pr create --base main --head surya_kanteti
 OS-managed background syncing and randomized retry jitter. The current app
 resumes pending work when reopened; it does not promise uploads while closed.
 
-Photos and a screen recording are intentionally omitted from the core scope.
+Photos are intentionally omitted from the core scope. The screen recording is linked above.
 Local data survives app restarts, but not uninstalling, clearing app data, or
 losing the phone. iOS requires separate validation on macOS.

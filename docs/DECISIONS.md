@@ -47,7 +47,8 @@ visit ID on the real backend. Preserve local persistence and the queue design.
   promise of continuous background execution is made.
 - Device loss, uninstalling, or clearing application data can remove local data.
 - Demo mode resets on restart; saved visits and retry deadlines do not.
-- Photos and screen recording are optional and outside the core implementation.
+- Photos remain outside the core implementation. A screen recording and an
+  evaluation APK are available through the release links in the README.
 
 ## What I would change next
 
